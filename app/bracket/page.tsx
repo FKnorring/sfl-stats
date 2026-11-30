@@ -7,8 +7,8 @@ import {
 } from "@/lib/cache/cached-data"
 import { getLivePlayoffBracket } from "@/lib/cache/cached-toornament"
 import { getPlayerSummaries } from "@/lib/steam-client"
-import { ASSUMED_ADVANCERS } from "@/lib/lineup"
-import { applyAdvancers, previewMatches } from "@/lib/toornament/bracket"
+import { KNOWN_RESULTS } from "@/lib/lineup"
+import { applyKnownResults, previewMatches } from "@/lib/toornament/bracket"
 import { resolveOfficialTeam } from "@/lib/toornament/standings"
 import { BracketView } from "./bracket-view"
 
@@ -37,7 +37,7 @@ export default async function BracketPage() {
     )
 
   // Toornament lags behind results we know about; apply them locally.
-  const bracket = applyAdvancers(live.bracket, ASSUMED_ADVANCERS)
+  const bracket = applyKnownResults(live.bracket, KNOWN_RESULTS)
 
   // Link only the teams we can confidently map to a roster entry.
   const resolved = new Map<string, { teamId: number; teamName: string }>()

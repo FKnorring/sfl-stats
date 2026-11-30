@@ -6,7 +6,7 @@ export type BracketSlot = {
   logoPath: string | null
   score: number | null
   result: "win" | "loss" | null
-  /** Filled in locally ahead of Toornament, see `applyAdvancers`. */
+  /** Filled in locally ahead of Toornament, see `applyKnownResults`. */
   assumed?: boolean
 }
 
@@ -253,14 +253,18 @@ export function previewMatches(bracket: BracketData): MatchPreview[] {
     })
 }
 
+export type KnownResult = { winner: string; loser: string }
+
 /**
- * Applies results Toornament hasn't recorded yet: in each undecided match with
- * a known team from `advancers`, that team is marked the winner and moved into
- * the next match's empty slot. Scores stay blank. Returns a new bracket.
+ * Applies results Toornament hasn't recorded yet. A result only applies while
+ * the exact winner-vs-loser match is still pending, so it stops having any
+ * effect by itself once Toornament records it (and never touches the winner's
+ * next match). The winner is marked and moved into the next match's empty
+ * slot. Scores stay blank. Returns a new bracket.
  */
-export function applyAdvancers(
+export function applyKnownResults(
   bracket: BracketData,
-  advancers: string[]
+  results: KnownResult[]
 ): BracketData {
   const matches = bracket.matches.map((m) => ({
     ...m,
@@ -268,18 +272,20 @@ export function applyAdvancers(
     teamB: { ...m.teamB },
   }))
   const byId = new Map(matches.map((m) => [m.id, m]))
-  // Only matches pending on Toornament, so a team moved into the next round
-  // is not also treated as winning that round.
-  const undecided = new Set(
+  // Judge against Toornament's state, not ones changed while applying.
+  const pending = new Set(
     bracket.matches.filter((m) => m.status === "pending").map((m) => m.id)
   )
   for (const match of matches) {
-    if (!undecided.has(match.id)) continue
-    const winners = [match.teamA, match.teamB].filter(
-      (s) => s.name && advancers.includes(s.name)
+    if (!pending.has(match.id)) continue
+    const result = results.find(
+      (r) =>
+        (match.teamA.name === r.winner && match.teamB.name === r.loser) ||
+        (match.teamB.name === r.winner && match.teamA.name === r.loser)
     )
-    if (winners.length !== 1) continue
-    const winner = winners[0]
+    if (!result) continue
+    const winner =
+      match.teamA.name === result.winner ? match.teamA : match.teamB
     const loser = winner === match.teamA ? match.teamB : match.teamA
     winner.result = "win"
     loser.result = "loss"
