@@ -4,7 +4,7 @@ import {
   currentRoundIndex,
   parseBracketWidget,
   previewMatches,
-  applyAdvancers,
+  applyKnownResults,
 } from "./toornament/bracket"
 
 function card(
@@ -69,19 +69,37 @@ test("previewMatches lists candidates for a slot waiting on one match", () => {
   assert.deepEqual(b.kind === "candidates" && b.names, ["Gamma", "Delta"])
 })
 
-test("applyAdvancers marks the winner and fills the next slot", () => {
+test("applyKnownResults marks the winner and fills the next slot", () => {
   const bracket = parseBracketWidget(html)
   assert.ok(bracket)
-  const applied = applyAdvancers(bracket, ["Gamma"])
+  const applied = applyKnownResults(bracket, [
+    { winner: "Gamma", loser: "Delta" },
+  ])
   const [, m2, m3] = applied.matches
   assert.equal(m2.status, "completed")
   assert.equal(m2.teamA.result, "win")
   assert.equal(m3.teamB.name, "Gamma")
   assert.equal(m3.status, "pending")
-  // Input is not mutated, and unrelated names change nothing.
+  // Gamma now sits in a pending match, which must not count as won.
+  assert.equal(m3.teamA.result, null)
+  assert.equal(m3.teamB.result, null)
+  // Input is not mutated, and an unrelated pairing changes nothing.
   assert.equal(bracket.matches[1].status, "pending")
-  assert.equal(applyAdvancers(bracket, ["Nobody"]).matches[1].status, "pending")
+  const unrelated = applyKnownResults(bracket, [
+    { winner: "Gamma", loser: "Nobody" },
+  ])
+  assert.equal(unrelated.matches[1].status, "pending")
   const preview = previewMatches(applied).find((p) => p.match.id === "3")
   const side = preview?.sides[1]
   assert.ok(side?.kind === "team" && side.assumed)
+})
+
+test("applyKnownResults goes inert once the result is recorded", () => {
+  const bracket = parseBracketWidget(html)
+  assert.ok(bracket)
+  // WB 1.1 is already decided on the widget; re-stating it changes nothing.
+  const applied = applyKnownResults(bracket, [
+    { winner: "Alpha", loser: "Beta" },
+  ])
+  assert.deepEqual(applied.matches, bracket.matches)
 })

@@ -16,11 +16,11 @@ export const HIDDEN_MAP_POOLS: Record<string, string[]> = {
 }
 
 /**
- * Teams that have won a match Toornament hasn't recorded yet. The bracket page
- * applies these locally (winner marked, moved into the next round), so remove
- * an entry once Toornament catches up.
+ * Results that have happened but Toornament hasn't recorded yet. The bracket
+ * page applies each one only while that exact match is still pending, so an
+ * entry goes inert on its own once Toornament catches up (and can be deleted).
  */
-export const ASSUMED_ADVANCERS: string[] = ["Inet AB"]
+export const KNOWN_RESULTS: { winner: string; loser: string }[] = []
 
 export type DemoAppearance = { matchId: number; steamids: string[] }
 
